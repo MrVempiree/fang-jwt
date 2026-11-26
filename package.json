@@ -1,0 +1,1 @@
+{"author":"Lavish Gangwar","description":"A client-side JWT inspector that decodes tokens and flags weak patterns — tokens never leave the page.","license":"MIT","name":"fang-jwt","private":true,"scripts":{"check":"node --check app.js && node --check jwt.js","test":"node --test tests/*.test.mjs"},"type":"module","version":"1.0.0"}

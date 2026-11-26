@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400" role="img" aria-label="fang-jwt — client-side JWT inspector">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#050507"/>
+      <stop offset="0.55" stop-color="#12030a"/>
+      <stop offset="1" stop-color="#2b0410"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.55">
+      <stop offset="0" stop-color="#e11d48" stop-opacity="0.32"/>
+      <stop offset="0.6" stop-color="#881337" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="crimsonText" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fb3b63"/>
+      <stop offset="1" stop-color="#e11d48"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="400" fill="url(#bg)"/>
+  <rect width="1200" height="400" fill="url(#glow)"/>
+  <text x="600" y="185" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="96" font-weight="700" fill="#f5f0f2">fang<tspan fill="url(#crimsonText)">-jwt</tspan></text>
+  <text x="600" y="245" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="30" fill="#b8a7ae">Client-side JWT inspector — tokens never leave the page</text>
+  <text x="600" y="300" text-anchor="middle" font-family="Consolas, monospace" font-size="22" fill="#e11d48">header · payload · signature · weak-pattern checks</text>
+</svg>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>fang-jwt — client-side JWT inspector</title>
+  <meta name="description" content="Decode and inspect JSON Web Tokens entirely in your browser. Tokens never leave the page.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="hero">
+    <p class="eyebrow">MrVempiree · bug-hunter toolkit</p>
+    <h1>fang<span class="accent">-jwt</span></h1>
+    <p class="tagline">Paste a JSON Web Token and inspect its claims, expiry, and weak patterns — decoded locally, never uploaded.</p>
+    <p class="privacy-chip">Client-side only · no network calls · your token never leaves this page</p>
+  </header>
+
+  <main class="layout">
+    <section class="card input-card" aria-labelledby="input-heading">
+      <h2 id="input-heading">Token</h2>
+      <label class="visually-hidden" for="token-input">JSON Web Token</label>
+      <textarea id="token-input" rows="6" spellcheck="false" autocomplete="off"
+        placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.…"></textarea>
+      <div class="button-row">
+        <button id="inspect-btn" class="btn btn-primary" type="button">Inspect token</button>
+        <button id="sample-weak-btn" class="btn" type="button">Load weak sample</button>
+        <button id="sample-strong-btn" class="btn" type="button">Load strong sample</button>
+        <button id="clear-btn" class="btn btn-ghost" type="button">Clear</button>
+      </div>
+      <p id="error-box" class="error-box" role="alert" hidden></p>
+      <p class="note">Decoding is not verification. This tool reads the token's contents; it cannot prove who issued it or that the signature is genuine.</p>
+    </section>
+
+    <section id="results" class="results" hidden>
+      <div class="card expiry-card" aria-labelledby="expiry-heading">
+        <h2 id="expiry-heading">Expiry</h2>
+        <p class="expiry-status" id="expiry-status">—</p>
+        <p class="expiry-countdown" id="expiry-countdown">—</p>
+      </div>
+
+      <div class="card" aria-labelledby="header-heading">
+        <h2 id="header-heading">Header</h2>
+        <table class="claims-table"><tbody id="header-table"></tbody></table>
+      </div>
+
+      <div class="card" aria-labelledby="payload-heading">
+        <h2 id="payload-heading">Payload claims</h2>
+        <table class="claims-table"><tbody id="payload-table"></tbody></table>
+      </div>
+
+      <div class="card findings-card" aria-labelledby="findings-heading">
+        <h2 id="findings-heading">Weak-pattern checks</h2>
+        <ul id="findings-list" class="findings-list"></ul>
+        <p id="findings-empty" class="note" hidden>No weak patterns found by the built-in checks. That is not a safety guarantee — always verify signatures server-side.</p>
+      </div>
+
+      <div class="card" aria-labelledby="summary-heading">
+        <h2 id="summary-heading">Copyable summary</h2>
+        <label class="visually-hidden" for="summary-box">Token summary</label>
+        <textarea id="summary-box" rows="8" readonly spellcheck="false"></textarea>
+        <div class="button-row">
+          <button id="copy-btn" class="btn" type="button">Copy summary</button>
+          <span id="copy-status" class="note" role="status"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Built by Lavish Gangwar · Use only on tokens from systems you own or are authorized to test.</p>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
