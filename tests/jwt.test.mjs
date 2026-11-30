@@ -89,6 +89,20 @@ test("analyzeJwt gives a clean bill for a well-formed short-lived token", () => 
   assert.ok(!findings.some((f) => ["critical", "high", "medium"].includes(f.severity)));
 });
 
+test("analyzeJwt flags a future iat beyond clock-skew tolerance", () => {
+  const token = makeToken({ alg: "RS256", typ: "JWT" },
+    { sub: "42", iss: "x", aud: "y", iat: NOW + 3600, exp: NOW + 7200 });
+  const { findings } = analyzeJwt(token, NOW);
+  assert.ok(findings.some((f) => /Issued-at time is in the future/.test(f.title)));
+});
+
+test("analyzeJwt flags a future nbf", () => {
+  const token = makeToken({ alg: "RS256", typ: "JWT" },
+    { sub: "42", iss: "x", aud: "y", iat: NOW - 60, nbf: NOW + 3600, exp: NOW + 7200 });
+  const { findings } = analyzeJwt(token, NOW);
+  assert.ok(findings.some((f) => /not yet valid/.test(f.title)));
+});
+
 test("buildSummary states the signature was not verified", () => {
   const token = makeToken({ alg: "RS256", typ: "JWT" },
     { sub: "42", iss: "x", aud: "y", exp: NOW + 600 });
