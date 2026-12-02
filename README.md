@@ -10,9 +10,9 @@ A client-side JWT inspector that decodes JSON Web Tokens and flags weak patterns
 - **Weak-pattern checks** with severity levels:
   - `alg=none` and missing/empty signatures
   - Missing `exp`, expired tokens, and long-lived tokens (over a week / over 30 days)
-  - Sensitive data sitting in the payload (passwords, secrets, card fields — payloads are only base64-encoded)
+  - Sensitive data sitting in the payload (passwords, secrets, card fields — payloads are only base64-encoded). Claim names are matched on whole words, so `secretary` is not flagged while `user_secret`, `apiKey` and `passwordHash` are.
   - Suspicious `kid` header values (path-traversal / SQL-looking hints)
-  - Missing `typ`, `iss`, and `aud` claims, future `iat`/`nbf` values, privileged role claims
+  - Missing `typ`, `iss`, and `aud` claims, future `iat`/`nbf` values, privileged role claims. `exp`/`iat`/`nbf` accept numeric strings too, as some issuers emit them that way.
 - **Live expiry countdown** that ticks down to the `exp` time.
 - **Built-in samples** — one click loads a weak token or a well-formed short-lived token.
 - **Copyable summary** — a plain-text digest of the token and its findings, ready to paste into notes or a report.

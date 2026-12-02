@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { base64UrlDecode, parseJwt, analyzeJwt, buildSummary, formatDuration } from "../jwt.js";
+import { base64UrlDecode, parseJwt, analyzeJwt, buildSummary, formatDuration, isSensitiveKey } from "../jwt.js";
 
 function b64url(text) {
   return Buffer.from(text, "utf-8").toString("base64")
@@ -101,6 +101,63 @@ test("analyzeJwt flags a future nbf", () => {
     { sub: "42", iss: "x", aud: "y", iat: NOW - 60, nbf: NOW + 3600, exp: NOW + 7200 });
   const { findings } = analyzeJwt(token, NOW);
   assert.ok(findings.some((f) => /not yet valid/.test(f.title)));
+});
+
+test("isSensitiveKey matches whole words, not substrings", () => {
+  // The old substring check flagged "secretary"; it must not.
+  assert.equal(isSensitiveKey("secretary"), false);
+  assert.equal(isSensitiveKey("mysecret"), false);
+  assert.equal(isSensitiveKey("pinball"), false);
+  assert.equal(isSensitiveKey("hotpot"), false); // "otp" inside, no word boundary
+  assert.equal(isSensitiveKey("otpService"), true); // "otp" IS a whole word here
+  // Exact and word-boundary matches still flag.
+  assert.equal(isSensitiveKey("secret"), true);
+  assert.equal(isSensitiveKey("user_secret"), true);
+  assert.equal(isSensitiveKey("passwordHash"), true);
+  assert.equal(isSensitiveKey("apiKey"), true);
+  assert.equal(isSensitiveKey("api_key"), true);
+  assert.equal(isSensitiveKey("apikey"), true);
+  assert.equal(isSensitiveKey("creditCard"), true);
+  assert.equal(isSensitiveKey("socialSecurityNumber"), true);
+  assert.equal(isSensitiveKey("private_key"), true);
+  assert.equal(isSensitiveKey("sub"), false);
+});
+
+test("analyzeJwt does not flag a secretary field as sensitive", () => {
+  const token = makeToken(
+    { alg: "HS256" },
+    { sub: "42", iss: "x", aud: "y", secretary: "Ms. Patel", exp: NOW + 600 });
+  const { findings } = analyzeJwt(token, NOW);
+  assert.ok(!findings.some((f) => /Sensitive data/.test(f.title)));
+});
+
+test("analyzeJwt parses string-typed exp/iat/nbf", () => {
+  const token = makeToken(
+    { alg: "HS256" },
+    { sub: "42", iss: "x", aud: "y", iat: String(NOW - 60), exp: String(NOW + 600) });
+  const { findings, expiry } = analyzeJwt(token, NOW);
+  assert.equal(expiry.status, "valid");
+  assert.ok(!findings.some((f) => /No expiry/.test(f.title)));
+
+  const expired = makeToken(
+    { alg: "HS256" },
+    { sub: "42", iss: "x", aud: "y", iat: String(NOW - 7200), exp: String(NOW - 3600) });
+  const expiredResult = analyzeJwt(expired, NOW);
+  assert.equal(expiredResult.expiry.status, "expired");
+  assert.ok(expiredResult.findings.some((f) => /expired/i.test(f.title)));
+
+  const futureNbf = makeToken(
+    { alg: "HS256" },
+    { sub: "42", iss: "x", aud: "y", nbf: String(NOW + 3600), exp: String(NOW + 7200) });
+  assert.ok(analyzeJwt(futureNbf, NOW).findings.some((f) => /not yet valid/.test(f.title)));
+
+  // Non-numeric strings are still treated as missing, not as a crash.
+  const garbage = makeToken(
+    { alg: "HS256" },
+    { sub: "42", iss: "x", aud: "y", exp: "soon" });
+  const garbageResult = analyzeJwt(garbage, NOW);
+  assert.equal(garbageResult.expiry.status, "none");
+  assert.ok(garbageResult.findings.some((f) => /No expiry/.test(f.title)));
 });
 
 test("buildSummary states the signature was not verified", () => {

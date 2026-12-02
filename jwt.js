@@ -2,11 +2,56 @@
 // No verification is performed: decoding a JWT proves nothing about who
 // issued it. Everything here is local string handling — no network calls.
 
-const SENSITIVE_KEYS = [
-  "password", "passwd", "pwd", "secret", "ssn", "social_security",
-  "credit_card", "card_number", "cvv", "api_key", "apikey",
-  "private_key", "pin", "otp",
-];
+const SINGLE_WORD_SENSITIVE_KEYS = new Set(
+  ["password", "passwd", "pwd", "secret", "ssn", "pin", "otp", "cvv"],
+);
+const MULTI_WORD_SENSITIVE_KEYS = new Set(
+  ["social_security", "credit_card", "card_number", "api_key", "private_key"],
+);
+
+/** Split a claim name into words on separators and camelCase boundaries,
+ * so "apiKey" -> ["api", "key"] but "secretary" stays ["secretary"]. */
+function splitKeyTokens(key) {
+  return key
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+}
+
+/**
+ * True when a payload claim name is a sensitive field. Matching is on
+ * whole words, not substrings: "secretary" or "mysecret" are NOT flagged,
+ * but "user_secret", "passwordHash", "apiKey" and "apikey" are.
+ */
+export function isSensitiveKey(rawKey) {
+  if (typeof rawKey !== "string") return false;
+  const lower = rawKey.toLowerCase();
+  if (lower === "apikey") return true; // no separator to split on
+  const tokens = splitKeyTokens(rawKey);
+  if (tokens.some((token) => SINGLE_WORD_SENSITIVE_KEYS.has(token))) return true;
+  const joined = tokens.join("_");
+  return [...MULTI_WORD_SENSITIVE_KEYS].some((key) =>
+    joined === key
+    || joined.startsWith(`${key}_`)
+    || joined.endsWith(`_${key}`)
+    || joined.includes(`_${key}_`));
+}
+
+/** Parse a NumericDate claim: a finite number, or a numeric string
+ * ("1735689600") as some issuers emit. Anything else is "missing". */
+function asEpochSeconds(value) {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
+      const parsed = Number(trimmed);
+      if (Number.isFinite(parsed)) return parsed;
+    }
+  }
+  return null;
+}
 
 export function base64UrlDecode(segment) {
   if (typeof segment !== "string" || segment.length === 0) {
@@ -105,9 +150,9 @@ export function analyzeJwt(token, nowSeconds = Math.floor(Date.now() / 1000)) {
       "No token type is declared. Setting typ (and checking it) helps prevent tokens being replayed across different purposes."));
   }
 
-  const exp = typeof payload.exp === "number" ? payload.exp : null;
-  const iat = typeof payload.iat === "number" ? payload.iat : null;
-  const nbf = typeof payload.nbf === "number" ? payload.nbf : null;
+  const exp = asEpochSeconds(payload.exp);
+  const iat = asEpochSeconds(payload.iat);
+  const nbf = asEpochSeconds(payload.nbf);
 
   if (exp === null) {
     findings.push(finding("medium", "No expiry (exp) claim",
@@ -137,9 +182,7 @@ export function analyzeJwt(token, nowSeconds = Math.floor(Date.now() / 1000)) {
       "iat is ahead of the current time by more than clock-skew tolerance, which can indicate a forged or misconfigured issuer."));
   }
 
-  const payloadKeys = Object.keys(payload).map((k) => k.toLowerCase());
-  const sensitiveHits = SENSITIVE_KEYS.filter((key) =>
-    payloadKeys.some((k) => k === key || k.includes(key)));
+  const sensitiveHits = Object.keys(payload).filter((k) => isSensitiveKey(k));
   if (sensitiveHits.length > 0) {
     findings.push(finding("high", "Sensitive data in payload",
       `Payload appears to carry sensitive field(s): ${sensitiveHits.join(", ")}. JWT payloads are only base64-encoded — anyone holding the token can read them. Keep secrets server-side.`));
